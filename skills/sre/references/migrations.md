@@ -11,7 +11,7 @@ Add these to your Phase 2 checklist when the operation introduces a new requirem
 - [ ] **Backward-compatible during overlap** — the new structure must not break the currently-deployed version. Additive changes only (new columns, new fields, new vars) until the old version is fully retired
 - [ ] **Forward sequencing planned** — Remove legacy structure in a SECOND deployment, after the new code is stable.
 - [ ] **Pre-merge validation in place** — CI must check source-of-truth files. It must block merges if a required field is missing. See `configurations.md`.
-- [ ] **Rollback for the migration itself** — Schema migrations change state. Plan their rollback separately from the application rollback.
+- [ ] **Recovery for the migration itself** — Schema migrations change state. Plan a forward corrective migration separately from the application fix.
 
 ## Traps
 
@@ -21,8 +21,8 @@ A new application version may require a field, column, or environment variable b
 
 This breaks two ways:
 
-1. **Image rolled before configs** — the image enforces `field_X`, configs don't have it yet. Every container that mounts the affected configs crash-loops. Fix-forward by adding the field, or rollback the image to a tag that doesn't require it.
-2. **Image rolled before schema** — the image queries a column that hasn't been added yet, or a table that doesn't exist. Same crash-loop, same two fixes.
+1. **Image rolled before configs** — the image enforces `field_X`, configs don't have it yet. Every container that mounts the affected configs crash-loops. Fix forward by adding the field. Roll the image back only when the operator requests that exact operation.
+2. **Image rolled before schema** — the image queries a column that hasn't been added yet, or a table that doesn't exist. Same crash-loop, same fix-forward remedy.
 
 Update shared state first. Check the result. Then deploy the code that depends on it.
 
@@ -59,7 +59,7 @@ Split the work:
 
 1. **Migration 1 (additive):** Add the new column. Backfill it. Keep the old column.
 2. **Deploy the new code** that reads/writes the new column. Old code still works because the old column still exists.
-3. **Soak.** Wait long enough to be confident no rollback to the old code is needed.
+3. **Soak.** Wait long enough to be confident the new code is stable and the old column is no longer needed.
 4. **Migration 2 (subtractive):** drop the old column.
 
 Same pattern applies to renaming a column, changing a column type, splitting one column into two, or any "one column becomes another" change.
@@ -165,7 +165,7 @@ For any change that affects both shared state and app code:
 
 3. Roll out to all targets, verifying each
 
-4. Soak. Watch monitoring. Be confident no rollback is needed.
+4. Soak. Watch monitoring. Be confident the new code is stable.
 
 5. (Optional) Second deploy: drop legacy structure. Same one-target-
    at-a-time discipline.

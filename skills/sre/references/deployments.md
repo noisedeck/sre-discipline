@@ -14,7 +14,7 @@ Add these to your Phase 2 checklist when the operation goes through CI/CD:
 - [ ] **Step ordering reviewed**: the reload or restart happens after the copy, so a failed copy leaves the process running old state
 - [ ] **Every step fails loud or is explicitly advisory**: see `verification.md`
 - [ ] **Deploy evidence plan is remote-only**: you will confirm from CI logs, the remote, and the running service, never from the local tree
-- [ ] **Rollback is a forward action**: the previous artifact is still pullable and you know its tag or digest
+- [ ] **Recovery is a forward action**: a corrective commit can ship through the same pipeline; roll back to a previous artifact only when the operator requests that exact operation
 
 ## Traps
 

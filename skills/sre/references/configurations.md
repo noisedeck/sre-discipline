@@ -23,7 +23,7 @@ Symptoms:
 
 - Schema mismatch between image and config doesn't surface until startup
 - Pre-merge validation can't catch missing fields because the configs aren't in the merge
-- Server-side edits are invisible to git history. Rollback has no source of truth.
+- Server-side edits are invisible to git history. Recovery has no source of truth.
 - Knowledge of "what's actually deployed" lives only in whoever last logged in
 
 Add the configuration to source control as the FIRST step of any work that touches it. This applies even if the immediate task is different. Moving the configuration costs little. Leaving it untracked risks another incident.
@@ -145,7 +145,7 @@ When configs are in source control with pre-merge validation:
 
 1. **Schema mismatches surface at PR time, not at startup.** The lint catches missing required fields before the bad config can reach a server.
 2. **Drift is visible.** A `pull-config` equivalent shows differences between the live state and the repo. These differences can indicate a bug or a documentation gap.
-3. **Rollback is `git revert`.** The deployment pipeline deploys the prior configuration. Server `.bak` files provide additional protection. They are not the source of truth.
+3. **Recovery is a fix-forward commit.** The deployment pipeline deploys the corrected configuration. Server `.bak` files provide additional protection. They are not the source of truth.
 4. **Secrets are auditable separately.** The repo defines the fields. The secret store defines their values. Rotation, leak response, and access audits each affect one concern.
 5. **Cross-service consistency is enforceable.** Lint can require field X in every configuration. It catches a new service that omits the field.
 

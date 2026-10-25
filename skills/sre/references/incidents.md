@@ -8,7 +8,7 @@ The normal procedure covers planned changes. During an incident, restore service
 
 ### Step 1: STOP
 
-Stop the current work. If a planned change is in progress, stop the rollout. Do not make the next change. Do not try to fix forward through the breakage.
+Stop the current work. If a planned change is in progress, stop the rollout. Do not make the next change. Do not stack unverified fixes on the breakage.
 
 ### Step 2: Assess
 
@@ -56,18 +56,19 @@ curl -vI https://<domain> 2>&1 | tail -20
 
 Priority is getting users back online, not fixing the root cause elegantly.
 
-**If you can roll back:**
+Fix forward with ONE targeted change:
+1. State what you're fixing and why
+2. Make the fix (a new commit deployed through the normal pipeline when it changes code or configuration)
+3. Check it worked
+4. If it didn't work, stop and re-assess the actual error — do NOT stack another unverified fix on top
+
 ```bash
-# Rollback to previous known-good state
-docker compose pull <service>  # with previous tag
+# After CI builds the corrected image
+docker compose pull <service>
 docker compose up -d <service>
 ```
 
-**If you can't roll back**, make ONE targeted fix:
-1. State what you're fixing and why
-2. Make the fix
-3. Check it worked
-4. If it didn't work, revert it — do NOT add another fix on top
+Roll back or `git revert` only when the operator requests that exact operation. Never run `git reset` or force-push.
 
 ### Step 5: Check
 
@@ -97,7 +98,7 @@ These are the behaviors that escalate incidents. Recognize them and stop.
 
 You make a fix. It doesn't work. You make another fix on top. That doesn't work either. Now you have the original problem plus two half-applied fixes, and the system state is incomprehensible.
 
-**When a fix doesn't work, revert it before trying something else.** Return to a known state.
+**When a fix doesn't work, stop and re-establish the actual system state before trying something else.** Then fix forward with one verified commit.
 
 ### Commit thrashing
 
@@ -119,7 +120,7 @@ You fix the service on one server, declare success, and move on to cleanup. Mean
 
 ### Wrong initial theory
 
-You just pushed a DNS change, and the site is now down. The change might be responsible. Check the actual error before rolling back. A container crash, expired certificate, CDN issue, or upstream failure could have coincided with your change.
+You just pushed a DNS change, and the site is now down. The change might be responsible. Check the actual error before changing anything. A container crash, expired certificate, CDN issue, or upstream failure could have coincided with your change.
 
 **Check the actual error, not what you expect the error to be.**
 

@@ -70,14 +70,14 @@ Read each relevant reference doc now. They contain domain-specific checklist ite
 
 If this change goes wrong, what breaks? How many users are affected? How long until someone notices?
 
-### Step 1.5: What's the rollback?
+### Step 1.5: What's the recovery path?
 
-State the exact command or sequence that undoes this change. If you can't state it, you're not ready to proceed. Common rollback patterns:
+State the exact fix-forward change that restores correct behavior if this change goes wrong. If you can't state it, you're not ready to proceed. When recovery changes code or configuration, make it a new commit through the normal pipeline. Use `git revert`, a rollback or a regressive simplification only when the operator requests that exact operation. Never run `git reset` or force-push. Common fix-forward patterns:
 
-- **Container deploy**: `docker compose pull <service> && docker compose up -d <service>` with the previous image tag
-- **Config change**: `git revert <commit> && deploy`
-- **DNS change**: Restore the previous record (but respect TTL — rollback won't be instant)
-- **Firewall rule**: Remove the rule (but know that Docker FORWARD chains may need attention)
+- **Container deploy**: commit the correction, let CI build the new image, then `docker compose pull <service> && docker compose up -d <service>`
+- **Config change**: commit the corrected configuration and deploy it through the pipeline
+- **DNS change**: apply a new change with the correct record (but respect TTL — recovery won't be instant)
+- **Firewall rule**: apply a new change that corrects the rule (but know that Docker FORWARD chains may need attention)
 
 ## Phase 2: Pre-flight Checklist
 
@@ -88,7 +88,7 @@ This is the gate. Every box must be checked before you execute.
 - [ ] **Change stated in one sentence** — scope is clear and bounded
 - [ ] **Dependencies enumerated** — every affected service, path, and system identified
 - [ ] **Cached/stateful resources identified** — know what persists, what invalidates, what TTLs apply
-- [ ] **Rollback procedure documented** — exact commands, not just "revert the change"
+- [ ] **Recovery procedure documented** — exact fix-forward commands, not just "undo the change"
 - [ ] **Starting with ONE non-critical target** — never apply to all targets simultaneously
 - [ ] **All configs live in version control** — Every configuration that affects runtime behavior must be a tracked file. Routing edits through the repo is insufficient. Add configurations that exist only on a server to the repo before this work starts.
 - [ ] **Pre-merge validation gates the deploy** — CI lint must check every configuration. It must block merges if any required field is missing. All deployment jobs must depend on this check.
@@ -107,7 +107,7 @@ Append the relevant items from the reference doc(s) you loaded in Phase 1. Each 
 Before executing, show the user your completed checklist. State:
 1. What you're changing (one sentence)
 2. What you identified as dependencies
-3. Your rollback procedure
+3. Your recovery procedure
 4. Which target you're starting with
 5. Any domain-specific risks from the reference docs
 
@@ -161,13 +161,13 @@ Production/primary targets go **last**, always.
 
 ### Step 3.5: If something breaks — STOP
 
-Do NOT make additional changes. Do NOT try to fix forward through breakage. Instead:
+Do NOT make additional changes. Do NOT stack unverified fixes on a broken system. Instead:
 
 1. **Stop immediately.** The system is in an unknown state.
 2. **Assess damage.** What's actually broken? What's still working? What's the user impact?
 3. **Understand the cause.** If you don't understand why it broke, you can't fix it.
-4. **Roll back** to the last known good state if possible.
-5. **If you cannot roll back**, make ONE targeted fix. Check the result. Then reassess whether to continue or abort.
+4. **Fix forward** with ONE targeted change in a new commit. Check the result. Then reassess whether to continue or abort.
+5. **Roll back or `git revert`** only when the operator requests that exact operation. Never run `git reset` or force-push.
 
 Switch to the incident procedure (`references/incidents.md`) if the breakage is user-facing.
 
@@ -217,7 +217,7 @@ Before declaring the work complete:
 - [ ] **No manual state left on servers** — nothing done via SSH that isn't in a committed repo
 - [ ] **No ephemeral solutions** — no temporary keys, passwords, workarounds, or "we'll fix this later" hacks
 - [ ] **Monitoring covers the new state** — health checks and alerts reflect the current architecture
-- [ ] **Rollback tested** — you have actually checked the rollback procedure works, not just documented it
+- [ ] **Recovery path tested** — you have actually checked the fix-forward recovery path works, not just documented it
 - [ ] **Stale resources cleaned up** — no orphaned containers, DNS records, proxy routes, or firewall rules
 - [ ] **Documentation updated** — runbooks, README, or config docs reflect the new state if applicable
 

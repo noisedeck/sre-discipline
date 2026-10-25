@@ -153,14 +153,14 @@ diff <(docker ps --format '{{.Names}}' | sort) <(docker compose ps --format '{{.
 
 ## Deployment Discipline
 
-- **Never build images on production servers.** Build all images in CI. Pull them at runtime. Server builds are not reproducible, versioned, or suitable for rollback.
+- **Never build images on production servers.** Build all images in CI. Pull them at runtime. Server builds are not reproducible, versioned, or traceable.
 - **All containers must use `env_file` in Compose** (not inline environment variables in CI scripts or `-e` flags). The env file on the server is the single source of truth for secrets.
-- **Never edit files directly on servers.** Make all configuration and code changes in the source-of-truth repo. Deploy them through CI. CI overwrites manual server edits at the next deployment. These edits cause invisible drift without git history or a rollback path. An uncommitted edit is not reproducible.
-- **Every deployment must be rollback-capable.** Know the exact command to roll back before deploying:
+- **Never edit files directly on servers.** Make all configuration and code changes in the source-of-truth repo. Deploy them through CI. CI overwrites manual server edits at the next deployment. These edits cause invisible drift without git history or a recovery path. An uncommitted edit is not reproducible.
+- **Every deployment must be recoverable by fixing forward.** Know the corrective path before deploying: commit the fix, let CI build the image, then deploy it. Roll back to a previous image only when the operator requests that exact operation.
 
 ```bash
-# Rollback to previous image
-docker compose pull <service>  # with previous tag in compose file
+# Deploy the corrected image after CI builds it
+docker compose pull <service>
 docker compose up -d <service>
 ```
 
